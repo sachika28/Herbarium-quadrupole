@@ -1,0 +1,472 @@
+/**
+ * UI Controller, Persistence & Input Wiring for G0617: Herbarium Quadrupole.
+ */
+(() => {
+  const STORAGE_KEY = 'g0617_herbarium_progress_v1';
+
+  const DEFAULT_SAVE = {
+    unlockedLevel: 1, // 1..10
+    muted: false,
+    scores: {}, // levelId -> bestScore
+    stars: {}   // levelId -> bestStars (1..3)
+  };
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_SAVE, scores: {}, stars: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        unlockedLevel: Math.max(1, Math.min(LEVELS.length, Number(parsed.unlockedLevel) || 1)),
+        muted: Boolean(parsed.muted),
+        scores: parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : {},
+        stars: parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : {}
+      };
+    } catch {
+      return { ...DEFAULT_SAVE, scores: {}, stars: {} };
+    }
+  }
+
+  function saveProgress(data) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const mins = String(Math.floor(s / 60)).padStart(2, '0');
+    const rem = String(s % 60).padStart(2, '0');
+    return `${mins}:${rem}`;
+  }
+
+  // DOM References
+  const screens = {
+    menu: document.getElementById('screen-menu'),
+    levels: document.getElementById('screen-levels'),
+    game: document.getElementById('screen-game')
+  };
+
+  const modals = {
+    help: document.getElementById('modal-help'),
+    complete: document.getElementById('modal-complete'),
+    failed: document.getElementById('modal-failed'),
+    victory: document.getElementById('modal-victory')
+  };
+
+  const el = {
+    menuUnlockedCount: document.getElementById('menu-unlocked-count'),
+    menuTotalScore: document.getElementById('menu-total-score'),
+    menuTotalStars: document.getElementById('menu-total-stars'),
+    btnPlayContinue: document.getElementById('btn-play-continue'),
+    btnPlayLabel: document.getElementById('btn-play-label'),
+    btnLevelSelect: document.getElementById('btn-level-select'),
+    btnHowToPlay: document.getElementById('btn-how-to-play'),
+    btnMenuMute: document.getElementById('btn-menu-mute'),
+    menuMuteIcon: document.getElementById('menu-mute-icon'),
+    menuMuteLabel: document.getElementById('menu-mute-label'),
+
+    levelsGrid: document.getElementById('levels-grid'),
+    btnLevelsBack: document.getElementById('btn-levels-back'),
+    btnLevelsMute: document.getElementById('btn-levels-mute'),
+    levelsMuteIcon: document.getElementById('levels-mute-icon'),
+    btnResetProgress: document.getElementById('btn-reset-progress'),
+
+    hudLevelNum: document.getElementById('hud-level-num'),
+    hudLevelName: document.getElementById('hud-level-name'),
+    hudObjectiveText: document.getElementById('hud-objective-text'),
+    hudProgressFill: document.getElementById('hud-progress-fill'),
+    hudTideDot: document.getElementById('hud-tide-dot'),
+    hudTideText: document.getElementById('hud-tide-text'),
+    hudIntegrity: document.getElementById('hud-integrity'),
+    hudScore: document.getElementById('hud-score'),
+    hudTimer: document.getElementById('hud-timer'),
+    hudMuteIcon: document.getElementById('hud-mute-icon'),
+
+    btnHudMenu: document.getElementById('btn-hud-menu'),
+    btnHudLevels: document.getElementById('btn-hud-levels'),
+    btnHudRestart: document.getElementById('btn-hud-restart'),
+    btnHudMute: document.getElementById('btn-hud-mute'),
+
+    briefTag: document.getElementById('brief-tag'),
+    briefText: document.getElementById('brief-text'),
+    stageToast: document.getElementById('stage-toast'),
+
+    btnHelpClose: document.getElementById('btn-help-close'),
+    btnHelpOk: document.getElementById('btn-help-ok'),
+
+    completeBadge: document.getElementById('complete-badge'),
+    completeTitle: document.getElementById('complete-title'),
+    completeSubtitle: document.getElementById('complete-subtitle'),
+    completeStars: document.getElementById('complete-stars'),
+    completeTime: document.getElementById('complete-time'),
+    completeScore: document.getElementById('complete-score'),
+    completeIntegrity: document.getElementById('complete-integrity'),
+    btnNextLevel: document.getElementById('btn-next-level'),
+    btnCompleteRestart: document.getElementById('btn-complete-restart'),
+    btnCompleteLevels: document.getElementById('btn-complete-levels'),
+    btnCompleteMenu: document.getElementById('btn-complete-menu'),
+
+    btnFailRestart: document.getElementById('btn-fail-restart'),
+    btnFailLevels: document.getElementById('btn-fail-levels'),
+    btnFailMenu: document.getElementById('btn-fail-menu'),
+
+    victoryTime: document.getElementById('victory-time'),
+    victoryTotalScore: document.getElementById('victory-total-score'),
+    victoryTotalStars: document.getElementById('victory-total-stars'),
+    btnVictoryLevels: document.getElementById('btn-victory-levels'),
+    btnVictoryReplay: document.getElementById('btn-victory-replay'),
+    btnVictoryMenu: document.getElementById('btn-victory-menu')
+  };
+
+  const floraButtons = Array.from(document.querySelectorAll('.flora-btn[data-dir]'));
+  const canvas = document.getElementById('game-canvas');
+
+  let progress = loadProgress();
+  let currentLevelIndex = 0;
+  let toastTimeout = null;
+  let activeScreen = 'menu';
+
+  const audio = new HerbariumAudio();
+  audio.setMuted(progress.muted);
+
+  const game = new HerbariumGame(canvas, audio, {
+    onStateUpdate: updateHUD,
+    onActiveDirsChange: syncFloraButtonsUI,
+    onToast: showToast,
+    onLevelComplete: handleLevelComplete,
+    onLevelFail: handleLevelFail
+  });
+
+  function showToast(msg) {
+    el.stageToast.textContent = msg;
+    el.stageToast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      el.stageToast.classList.remove('show');
+    }, 2200);
+  }
+
+  function closeAllModals() {
+    Object.values(modals).forEach((m) => m.classList.add('hidden'));
+  }
+
+  function switchScreen(name) {
+    closeAllModals();
+    activeScreen = name;
+    Object.entries(screens).forEach(([k, node]) => {
+      node.classList.toggle('active', k === name);
+    });
+
+    if (name !== 'game') {
+      game.stop();
+    }
+    if (name === 'menu') {
+      refreshMenuStats();
+    } else if (name === 'levels') {
+      renderLevelsGrid();
+    }
+  }
+
+  function getTotals() {
+    let totalScore = 0;
+    let totalStars = 0;
+    for (const lvl of LEVELS) {
+      totalScore += Number(progress.scores[lvl.id] || 0);
+      totalStars += Number(progress.stars[lvl.id] || 0);
+    }
+    return { totalScore, totalStars };
+  }
+
+  function refreshMenuStats() {
+    const { totalScore, totalStars } = getTotals();
+    el.menuUnlockedCount.textContent = `${progress.unlockedLevel} / ${LEVELS.length}`;
+    el.menuTotalScore.textContent = totalScore.toLocaleString();
+    el.menuTotalStars.textContent = `${totalStars} / ${LEVELS.length * 3}`;
+
+    const nextLvl = Math.min(progress.unlockedLevel, LEVELS.length);
+    el.btnPlayLabel.textContent = nextLvl === 1 && !progress.scores[1]
+      ? 'Start Level 1'
+      : `Continue Level ${nextLvl}`;
+  }
+
+  function refreshMuteUI() {
+    const muted = audio.isMuted();
+    const icon = muted ? '🔇' : '🔊';
+    el.menuMuteIcon.textContent = icon;
+    el.menuMuteLabel.textContent = muted ? 'Sound: Off' : 'Sound: On';
+    el.btnMenuMute.setAttribute('aria-pressed', String(muted));
+    el.levelsMuteIcon.textContent = icon;
+    el.hudMuteIcon.textContent = icon;
+  }
+
+  function toggleMute() {
+    audio.setMuted(!audio.isMuted());
+    progress.muted = audio.isMuted();
+    saveProgress(progress);
+    refreshMuteUI();
+  }
+
+  function renderLevelsGrid() {
+    el.levelsGrid.innerHTML = '';
+    for (let i = 0; i < LEVELS.length; i++) {
+      const lvl = LEVELS[i];
+      const unlocked = lvl.id <= progress.unlockedLevel;
+      const bestScore = progress.scores[lvl.id] || 0;
+      const bestStars = progress.stars[lvl.id] || 0;
+      const completed = bestStars > 0;
+
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `level-card${unlocked ? '' : ' locked'}${completed ? ' completed' : ''}`;
+      card.setAttribute('role', 'listitem');
+      card.disabled = !unlocked;
+      card.dataset.levelId = String(lvl.id);
+
+      const starHtml = [1, 2, 3]
+        .map((n) => `<span class="${n <= bestStars ? '' : 'dim'}">★</span>`)
+        .join('');
+
+      card.innerHTML = `
+        <div class="level-card-top">
+          <span class="level-num-pill">Level ${lvl.id}</span>
+          <span class="level-stars-mini" aria-label="${bestStars} of 3 stars">${unlocked ? starHtml : '🔒'}</span>
+        </div>
+        <div>
+          <div class="level-card-title">${lvl.name}</div>
+          <p class="level-card-desc">${lvl.description}</p>
+        </div>
+        <div class="level-card-foot">
+          <span>${bestScore > 0 ? `Best: ${bestScore.toLocaleString()}` : lvl.tag}</span>
+          <span class="level-play-tag">${unlocked ? (completed ? 'Replay ▶' : 'Play ▶') : 'Locked'}</span>
+        </div>
+      `;
+
+      if (unlocked) {
+        card.addEventListener('click', () => startLevel(i));
+      }
+      el.levelsGrid.appendChild(card);
+    }
+  }
+
+  function startLevel(index) {
+    currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
+    const lvl = LEVELS[currentLevelIndex];
+
+    switchScreen('game');
+    el.hudLevelNum.textContent = `Level ${lvl.id} / ${LEVELS.length}`;
+    el.hudLevelName.textContent = lvl.name;
+    el.briefTag.textContent = lvl.tag;
+    el.briefText.textContent = lvl.brief;
+    el.stageToast.classList.remove('show');
+
+    game.loadLevel(currentLevelIndex);
+  }
+
+  function updateHUD(st) {
+    if (!st) return;
+    const done = st.totalObjectives - st.remainingCount;
+    const pct = st.totalObjectives > 0
+      ? Math.round((done / st.totalObjectives) * 100)
+      : (st.unlockedGoal ? 100 : 0);
+
+    el.hudObjectiveText.textContent = st.unlockedGoal
+      ? 'Reach Exit!'
+      : `${done} / ${st.totalObjectives}`;
+    el.hudProgressFill.style.width = `${pct}%`;
+
+    // Tide display
+    el.hudTideDot.classList.remove('flood', 'ebb');
+    if (!st.level.tide) {
+      el.hudTideText.textContent = 'CALM';
+    } else {
+      el.hudTideText.textContent = st.tideInfo.label;
+      if (!st.tideInfo.isSlack) {
+        el.hudTideDot.classList.add(st.tideInfo.isFlood ? 'flood' : 'ebb');
+      }
+    }
+
+    // Integrity bio-cells
+    const cells = el.hudIntegrity.children;
+    for (let i = 0; i < cells.length; i++) {
+      cells[i].classList.toggle('active', i < st.integrity);
+    }
+
+    el.hudScore.textContent = st.score.toLocaleString();
+    el.hudTimer.textContent = formatTime(st.elapsed);
+  }
+
+  function syncFloraButtonsUI(activeDirs) {
+    for (const btn of floraButtons) {
+      const dir = btn.dataset.dir;
+      btn.classList.toggle('active', Boolean(activeDirs[dir]));
+    }
+  }
+
+  function handleLevelComplete(result) {
+    const lvl = result.level;
+    const prevBestScore = progress.scores[lvl.id] || 0;
+    const prevBestStars = progress.stars[lvl.id] || 0;
+
+    progress.scores[lvl.id] = Math.max(prevBestScore, result.score);
+    progress.stars[lvl.id] = Math.max(prevBestStars, result.stars);
+    if (lvl.id >= progress.unlockedLevel && lvl.id < LEVELS.length) {
+      progress.unlockedLevel = lvl.id + 1;
+    }
+    saveProgress(progress);
+
+    if (lvl.id === LEVELS.length) {
+      // Final Victory Screen after Level 10!
+      const { totalScore, totalStars } = getTotals();
+      el.victoryTime.textContent = formatTime(result.elapsed);
+      el.victoryTotalScore.textContent = totalScore.toLocaleString();
+      el.victoryTotalStars.textContent = `${totalStars} / ${LEVELS.length * 3} ★`;
+      modals.victory.classList.remove('hidden');
+      return;
+    }
+
+    el.completeBadge.textContent = `LEVEL ${lvl.id} CLEARED`;
+    el.completeTitle.textContent = `Level ${lvl.id} Complete!`;
+    el.completeSubtitle.textContent = `${lvl.name} stabilized. Level ${lvl.id + 1} is now unlocked.`;
+    el.completeTime.textContent = formatTime(result.elapsed);
+    el.completeScore.textContent = result.score.toLocaleString();
+    el.completeIntegrity.textContent = `${result.integrity} / ${result.maxIntegrity}`;
+
+    const starEls = el.completeStars.querySelectorAll('.star');
+    starEls.forEach((s, idx) => s.classList.toggle('lit', idx < result.stars));
+
+    modals.complete.classList.remove('hidden');
+  }
+
+  function handleLevelFail() {
+    modals.failed.classList.remove('hidden');
+  }
+
+  // ==================== BUTTON & MODAL LISTENERS ====================
+  el.btnPlayContinue.addEventListener('click', () => {
+    audio.init();
+    const targetIdx = Math.min(progress.unlockedLevel - 1, LEVELS.length - 1);
+    startLevel(targetIdx);
+  });
+
+  el.btnLevelSelect.addEventListener('click', () => switchScreen('levels'));
+  el.btnLevelsBack.addEventListener('click', () => switchScreen('menu'));
+  el.btnMenuMute.addEventListener('click', toggleMute);
+  el.btnLevelsMute.addEventListener('click', toggleMute);
+  el.btnHudMute.addEventListener('click', toggleMute);
+
+  el.btnHowToPlay.addEventListener('click', () => {
+    modals.help.classList.remove('hidden');
+  });
+  el.btnHelpClose.addEventListener('click', () => modals.help.classList.add('hidden'));
+  el.btnHelpOk.addEventListener('click', () => modals.help.classList.add('hidden'));
+
+  el.btnResetProgress.addEventListener('click', () => {
+    if (window.confirm('Reset all unlocked levels, scores, and stars?')) {
+      progress = { unlockedLevel: 1, muted: audio.isMuted(), scores: {}, stars: {} };
+      saveProgress(progress);
+      renderLevelsGrid();
+      refreshMenuStats();
+    }
+  });
+
+  el.btnHudMenu.addEventListener('click', () => switchScreen('menu'));
+  el.btnHudLevels.addEventListener('click', () => switchScreen('levels'));
+  el.btnHudRestart.addEventListener('click', () => startLevel(currentLevelIndex));
+
+  el.btnNextLevel.addEventListener('click', () => {
+    if (currentLevelIndex + 1 < LEVELS.length) {
+      startLevel(currentLevelIndex + 1);
+    }
+  });
+  el.btnCompleteRestart.addEventListener('click', () => startLevel(currentLevelIndex));
+  el.btnCompleteLevels.addEventListener('click', () => switchScreen('levels'));
+  el.btnCompleteMenu.addEventListener('click', () => switchScreen('menu'));
+
+  el.btnFailRestart.addEventListener('click', () => startLevel(currentLevelIndex));
+  el.btnFailLevels.addEventListener('click', () => switchScreen('levels'));
+  el.btnFailMenu.addEventListener('click', () => switchScreen('menu'));
+
+  el.btnVictoryLevels.addEventListener('click', () => switchScreen('levels'));
+  el.btnVictoryReplay.addEventListener('click', () => startLevel(LEVELS.length - 1));
+  el.btnVictoryMenu.addEventListener('click', () => switchScreen('menu'));
+
+  // ==================== KEYBOARD CONTROLS ====================
+  const KEY_TO_DIR = {
+    ArrowUp: 'up',
+    KeyW: 'up',
+    ArrowDown: 'down',
+    KeyS: 'down',
+    ArrowLeft: 'left',
+    KeyA: 'left',
+    ArrowRight: 'right',
+    KeyD: 'right'
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyM') {
+      toggleMute();
+      return;
+    }
+
+    if (activeScreen !== 'game') return;
+
+    const dir = KEY_TO_DIR[e.code];
+    if (dir) {
+      e.preventDefault();
+      audio.init();
+      game.setKeyDir(dir, true);
+      return;
+    }
+
+    if (e.code === 'KeyR') {
+      e.preventDefault();
+      startLevel(currentLevelIndex);
+    } else if (e.code === 'Escape') {
+      switchScreen('menu');
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const dir = KEY_TO_DIR[e.code];
+    if (dir) {
+      game.setKeyDir(dir, false);
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    game.clearInputs();
+  });
+
+  // ==================== MOUSE & TOUCH FLORA BUTTONS ====================
+  for (const btn of floraButtons) {
+    const dir = btn.dataset.dir;
+    const press = (e) => {
+      e.preventDefault();
+      audio.init();
+      game.setPointerDir(dir, true);
+    };
+    const release = (e) => {
+      e.preventDefault();
+      game.setPointerDir(dir, false);
+    };
+
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+  }
+
+  // Expose debug/test hook safely for automated inspection if needed
+  window.__herbariumApp = {
+    getState: () => game.state,
+    startLevel: (idx) => startLevel(idx),
+    getProgress: () => progress
+  };
+
+  // Initialize UI on load
+  refreshMuteUI();
+  refreshMenuStats();
+})();
