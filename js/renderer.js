@@ -1,0 +1,598 @@
+/**
+ * HTML5 Canvas 2D Renderer for G0617: Herbarium Quadrupole.
+ * Pre-renders static botanical glass tubes per level for 60fps mobile & desktop performance,
+ * and draws dynamic glowing ions, quadrupole flora control points, tide currents, and spores.
+ */
+class HerbariumRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.width = canvas.width;
+    this.height = canvas.height;
+
+    this.staticCanvas = document.createElement('canvas');
+    this.staticCanvas.width = this.width;
+    this.staticCanvas.height = this.height;
+    this.staticCtx = this.staticCanvas.getContext('2d');
+
+    this.ambientMotes = Array.from({ length: 34 }, () => ({
+      x: Math.random() * this.width,
+      y: Math.random() * this.height,
+      r: 1 + Math.random() * 2.2,
+      speedY: -6 - Math.random() * 14,
+      drift: Math.random() * Math.PI * 2,
+      alpha: 0.15 + Math.random() * 0.35
+    }));
+  }
+
+  /**
+   * Pre-bake static greenhouse backdrop and winding botanical glass conduits for the given level.
+   */
+  bakeLevel(level) {
+    const sctx = this.staticCtx;
+    sctx.clearRect(0, 0, this.width, this.height);
+
+    // Deep conservatory background gradient
+    const bg = sctx.createRadialGradient(
+      this.width * 0.5, this.height * 0.48, 40,
+      this.width * 0.5, this.height * 0.5, 620
+    );
+    bg.addColorStop(0, '#0b2b1b');
+    bg.addColorStop(0.6, '#071b11');
+    bg.addColorStop(1, '#030d08');
+    sctx.fillStyle = bg;
+    sctx.fillRect(0, 0, this.width, this.height);
+
+    // Subtle botanical leaf-vein grid lines
+    sctx.strokeStyle = 'rgba(110, 231, 183, 0.045)';
+    sctx.lineWidth = 1;
+    for (let x = 40; x < this.width; x += 40) {
+      sctx.beginPath();
+      sctx.moveTo(x, 0);
+      sctx.lineTo(x, this.height);
+      sctx.stroke();
+    }
+    for (let y = 40; y < this.height; y += 40) {
+      sctx.beginPath();
+      sctx.moveTo(0, y);
+      sctx.lineTo(this.width, y);
+      sctx.stroke();
+    }
+
+    // Subtle quadrupole axis lines connecting N-S and W-E flora points
+    sctx.save();
+    sctx.setLineDash([6, 10]);
+    sctx.strokeStyle = 'rgba(94, 234, 212, 0.09)';
+    sctx.lineWidth = 1.5;
+    sctx.beginPath();
+    sctx.moveTo(this.width / 2, 34);
+    sctx.lineTo(this.width / 2, this.height - 34);
+    sctx.moveTo(34, this.height / 2);
+    sctx.lineTo(this.width - 34, this.height / 2);
+    sctx.stroke();
+    sctx.restore();
+
+    // Draw layered botanical glass tubes (union of paths + chambers)
+    const drawAllShapes = (inflate, fillOrStroke, color, shadowColor = null, shadowBlur = 0) => {
+      sctx.save();
+      if (shadowColor) {
+        sctx.shadowColor = shadowColor;
+        sctx.shadowBlur = shadowBlur;
+      }
+      sctx.lineCap = 'round';
+      sctx.lineJoin = 'round';
+
+      for (const path of level.paths) {
+        sctx.beginPath();
+        path.points.forEach((pt, idx) => {
+          if (idx === 0) sctx.moveTo(pt.x, pt.y);
+          else sctx.lineTo(pt.x, pt.y);
+        });
+        sctx.strokeStyle = color;
+        sctx.lineWidth = (path.radius + inflate) * 2;
+        sctx.stroke();
+      }
+
+      for (const ch of level.chambers) {
+        sctx.beginPath();
+        sctx.arc(ch.x, ch.y, ch.r + inflate, 0, Math.PI * 2);
+        sctx.fillStyle = color;
+        sctx.fill();
+      }
+      sctx.restore();
+    };
+
+    // Layer 1: Dark mossy outer vine casing
+    drawAllShapes(11, 'stroke', '#04140c', 'rgba(16, 185, 129, 0.25)', 18);
+    // Layer 2: Bioluminescent glass rim
+    drawAllShapes(4, 'stroke', '#257953');
+    // Layer 3: Inner luminous rim highlight
+    drawAllShapes(1.5, 'stroke', '#4ade80');
+    // Layer 4: Translucent emerald sap interior
+    drawAllShapes(0, 'stroke', '#0c2b1c');
+    // Layer 5: Soft central lumen channel highlight
+    drawAllShapes(-11, 'stroke', '#113a26');
+
+    // Draw subtle decorative start pad
+    sctx.save();
+    sctx.beginPath();
+    sctx.arc(level.start.x, level.start.y, 20, 0, Math.PI * 2);
+    sctx.strokeStyle = 'rgba(94, 234, 212, 0.38)';
+    sctx.lineWidth = 2;
+    sctx.setLineDash([4, 4]);
+    sctx.stroke();
+    sctx.restore();
+  }
+
+  render(state, timeSec, dt) {
+    const ctx = this.ctx;
+    const { level, ion, activeDirs, tideInfo, collectibles, relays, spores, particles, trail, unlockedGoal } = state;
+
+    // 1. Static pre-rendered conservatory & glass conduit
+    ctx.drawImage(this.staticCanvas, 0, 0);
+
+    // 2. Ambient floating pollen motes
+    this.updateAndDrawMotes(ctx, timeSec, dt);
+
+    // 3. Tide current zones & streamlines (when level has tide)
+    if (level.tide) {
+      this.drawTideCurrents(ctx, level, tideInfo, timeSec);
+    }
+
+    // 4. Spore patrol tracks (faint dotted guides so players can read strategy)
+    this.drawSporeTracks(ctx, level.spores);
+
+    // 5. Four directional Flora Control Points on compass edges + field ripples
+    this.drawFloraControlPoints(ctx, activeDirs, ion, timeSec);
+
+    // 6. Brambles (static thorn hazards)
+    for (const b of level.brambles) {
+      this.drawBramble(ctx, b, timeSec);
+    }
+
+    // 7. Quadrupole Relays (Level 3, 9, 10)
+    for (const r of relays) {
+      this.drawRelay(ctx, r, timeSec);
+    }
+
+    // 8. Collectibles (Dew Pearls / Pollen Cores / Amber / Heart Seeds)
+    for (const c of collectibles) {
+      if (!c.collected) {
+        this.drawCollectible(ctx, c, timeSec);
+      }
+    }
+
+    // 9. Destination Bloom
+    this.drawDestination(ctx, level.goal, unlockedGoal, state.remainingCount, timeSec);
+
+    // 10. Moving Spore Contamination Obstacles
+    for (const sp of spores) {
+      this.drawSpore(ctx, sp, timeSec);
+    }
+
+    // 11. Ion luminous trail & glowing drifting Ion
+    this.drawTrail(ctx, trail);
+    this.drawIon(ctx, ion, timeSec, state.invulnTimer > 0);
+
+    // 12. Particle bursts
+    this.drawParticles(ctx, particles);
+  }
+
+  updateAndDrawMotes(ctx, timeSec, dt) {
+    ctx.save();
+    for (const m of this.ambientMotes) {
+      m.y += m.speedY * dt;
+      m.x += Math.sin(timeSec * 0.9 + m.drift) * 6 * dt;
+      if (m.y < -6) {
+        m.y = this.height + 6;
+        m.x = Math.random() * this.width;
+      }
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(167, 243, 208, ${m.alpha})`;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawTideCurrents(ctx, level, tideInfo, timeSec) {
+    const { phaseFactor, isFlood, isSlack } = tideInfo;
+    const absStrength = Math.abs(phaseFactor);
+    if (absStrength < 0.05) return;
+
+    ctx.save();
+    // Clip streamlines inside tube interior by drawing arrows near paths/zones
+    for (const zone of level.tide.zones) {
+      const dirX = zone.flood.x * (phaseFactor >= 0 ? 1 : -1);
+      const dirY = zone.flood.y * (phaseFactor >= 0 ? 1 : -1);
+      const angle = Math.atan2(dirY, dirX);
+
+      const tint = isSlack
+        ? 'rgba(167, 243, 208, 0.14)'
+        : isFlood
+          ? `rgba(56, 189, 248, ${0.18 + absStrength * 0.25})`
+          : `rgba(251, 191, 36, ${0.18 + absStrength * 0.25})`;
+
+      // Subtle zone divider if multi-zone
+      if (level.tide.zones.length > 1) {
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(zone.x + 2, zone.y + 2, zone.w - 4, zone.h - 4);
+      }
+
+      const step = 95;
+      const offset = (timeSec * 52 * absStrength) % step;
+
+      ctx.strokeStyle = tint;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+
+      for (let gx = zone.x + 65; gx < zone.x + zone.w - 45; gx += step) {
+        for (let gy = zone.y + 65; gy < zone.y + zone.h - 45; gy += step) {
+          const px = gx + Math.cos(angle) * offset * 0.6;
+          const py = gy + Math.sin(angle) * offset * 0.6;
+          // Only draw current chevrons inside or near the tube lumen
+          if (levelSDF(level, px, py) <= 4) {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(-10, 0);
+            ctx.lineTo(8, 0);
+            ctx.moveTo(2, -5);
+            ctx.lineTo(8, 0);
+            ctx.lineTo(2, 5);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  drawSporeTracks(ctx, spores) {
+    ctx.save();
+    ctx.setLineDash([4, 7]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(251, 113, 133, 0.24)';
+
+    for (const sp of spores) {
+      if (sp.type === 'patrol') {
+        ctx.beginPath();
+        ctx.moveTo(sp.ax, sp.ay);
+        ctx.lineTo(sp.bx, sp.by);
+        ctx.stroke();
+      } else if (sp.type === 'orbit') {
+        ctx.beginPath();
+        ctx.ellipse(sp.cx, sp.cy, sp.rx, sp.ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  drawFloraControlPoints(ctx, activeDirs, ion, timeSec) {
+    const nodes = [
+      { key: 'up', x: this.width / 2, y: 24, angle: Math.PI / 2, label: 'N • AUXIN' },
+      { key: 'right', x: this.width - 26, y: this.height / 2, angle: Math.PI, label: 'E • PHLOEM' },
+      { key: 'down', x: this.width / 2, y: this.height - 24, angle: -Math.PI / 2, label: 'S • RHIZOME' },
+      { key: 'left', x: 26, y: this.height / 2, angle: 0, label: 'W • STOMA' }
+    ];
+
+    for (const n of nodes) {
+      const active = Boolean(activeDirs[n.key]);
+      ctx.save();
+
+      // Bio-field beam toward ion when active
+      if (active) {
+        const grad = ctx.createLinearGradient(n.x, n.y, ion.x, ion.y);
+        grad.addColorStop(0, 'rgba(110, 231, 183, 0.45)');
+        grad.addColorStop(1, 'rgba(94, 234, 212, 0.04)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.lineDashOffset = -timeSec * 80;
+        ctx.beginPath();
+        ctx.moveTo(n.x, n.y);
+        ctx.lineTo(ion.x, ion.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Flora bloom petals
+      ctx.translate(n.x, n.y);
+      const pulse = active ? 1.25 + Math.sin(timeSec * 14) * 0.08 : 1 + Math.sin(timeSec * 2.2) * 0.04;
+      ctx.scale(pulse, pulse);
+
+      ctx.shadowColor = active ? '#6ee7b7' : 'rgba(52, 211, 153, 0.4)';
+      ctx.shadowBlur = active ? 20 : 8;
+
+      const petalCount = 6;
+      for (let p = 0; p < petalCount; p++) {
+        ctx.save();
+        ctx.rotate((p * Math.PI * 2) / petalCount + timeSec * (active ? 1.4 : 0.25));
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 4.5, 8.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = active ? '#6ee7b7' : 'rgba(52, 211, 153, 0.45)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Center pistil
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = active ? '#fef3c7' : '#a7f3d0';
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle directional label
+      ctx.save();
+      ctx.font = '700 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = active ? '#a7f3d0' : 'rgba(153, 203, 179, 0.55)';
+      const lx = n.key === 'left' ? 42 : n.key === 'right' ? this.width - 42 : n.x;
+      const ly = n.key === 'up' ? 48 : n.key === 'down' ? this.height - 42 : n.y + 27;
+      ctx.fillText(n.label, lx, ly);
+      ctx.restore();
+    }
+  }
+
+  drawBramble(ctx, b, timeSec) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(timeSec * 0.4);
+    ctx.shadowColor = '#f97316';
+    ctx.shadowBlur = 10;
+
+    const spikes = 8;
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const rad = i % 2 === 0 ? b.r + 5 : b.r * 0.58;
+      const a = (i * Math.PI) / spikes;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#7c2d12';
+    ctx.fill();
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r * 0.38, 0, Math.PI * 2);
+    ctx.fillStyle = '#fdba74';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawRelay(ctx, r, timeSec) {
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    const active = r.activated;
+    const ringR = r.r + (active ? 3 : Math.sin(timeSec * 4) * 1.5);
+
+    ctx.shadowColor = active ? '#4ade80' : '#fbbf24';
+    ctx.shadowBlur = active ? 20 : 12;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.fillStyle = active ? 'rgba(34, 197, 94, 0.28)' : 'rgba(251, 191, 36, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = active ? '#4ade80' : '#fbbf24';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.font = '800 12px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = active ? '#ecfdf5' : '#fef3c7';
+    ctx.fillText(active ? '✓' : r.dir, 0, 1);
+    ctx.restore();
+  }
+
+  drawCollectible(ctx, c, timeSec) {
+    ctx.save();
+    const bob = Math.sin(timeSec * 3.5 + c.x * 0.02) * 3;
+    ctx.translate(c.x, c.y + bob);
+
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 18;
+
+    // Outer halo
+    ctx.beginPath();
+    ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+    ctx.fill();
+
+    // Inner glowing pollen gem
+    ctx.rotate(timeSec * 1.4);
+    ctx.beginPath();
+    ctx.moveTo(0, -c.r * 0.68);
+    ctx.lineTo(c.r * 0.56, 0);
+    ctx.lineTo(0, c.r * 0.68);
+    ctx.lineTo(-c.r * 0.56, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#fde68a';
+    ctx.fill();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawDestination(ctx, goal, unlocked, remaining, timeSec) {
+    ctx.save();
+    ctx.translate(goal.x, goal.y);
+
+    if (unlocked) {
+      ctx.shadowColor = '#4ade80';
+      ctx.shadowBlur = 28;
+
+      // Rotating blooming petals
+      for (let i = 0; i < 8; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI) / 4 + timeSec * 0.9);
+        ctx.beginPath();
+        ctx.ellipse(0, -goal.r * 0.62, 7, 13, 0, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(74, 222, 128, 0.68)' : 'rgba(94, 234, 212, 0.68)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, goal.r * 0.72);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.5, '#6ee7b7');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.15)');
+      ctx.beginPath();
+      ctx.arc(0, 0, goal.r * 0.72, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    } else {
+      // Locked conservatory seal
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.45)';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(0, 0, goal.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 46, 32, 0.85)';
+      ctx.fill();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = '800 12px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(`🔒 ${remaining}`, 0, 1);
+    }
+
+    ctx.restore();
+  }
+
+  drawSpore(ctx, sp, timeSec) {
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+
+    // Warning halo
+    const pulse = 1 + Math.sin(timeSec * 6 + sp.phase) * 0.12;
+    ctx.beginPath();
+    ctx.arc(0, 0, sp.r * 1.48 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.18)';
+    ctx.fill();
+
+    // Spinning toxic cilia
+    ctx.shadowColor = '#fb7185';
+    ctx.shadowBlur = 14;
+    ctx.rotate(timeSec * 2.6 + sp.phase);
+    const arms = 10;
+    ctx.strokeStyle = '#fda4af';
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < arms; i++) {
+      const a = (i * Math.PI * 2) / arms;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (sp.r * 0.6), Math.sin(a) * (sp.r * 0.6));
+      ctx.lineTo(Math.cos(a) * (sp.r + 4), Math.sin(a) * (sp.r + 4));
+      ctx.stroke();
+    }
+
+    // Spore core
+    const grad = ctx.createRadialGradient(-3, -3, 1, 0, 0, sp.r);
+    grad.addColorStop(0, '#fecdd3');
+    grad.addColorStop(0.45, '#fb7185');
+    grad.addColorStop(1, '#9f1239');
+    ctx.beginPath();
+    ctx.arc(0, 0, sp.r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawTrail(ctx, trail) {
+    if (trail.length < 2) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 1; i < trail.length; i++) {
+      const p0 = trail[i - 1];
+      const p1 = trail[i];
+      const ratio = i / trail.length;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.strokeStyle = `rgba(94, 234, 212, ${ratio * 0.48})`;
+      ctx.lineWidth = ratio * 11;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawIon(ctx, ion, timeSec, isInvuln) {
+    if (isInvuln && Math.floor(timeSec * 16) % 2 === 0) {
+      // Blink feedback while recovering
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      this._drawIonBody(ctx, ion, timeSec);
+      ctx.restore();
+      return;
+    }
+    this._drawIonBody(ctx, ion, timeSec);
+  }
+
+  _drawIonBody(ctx, ion, timeSec) {
+    ctx.save();
+    ctx.translate(ion.x, ion.y);
+
+    // Outer bioluminescent aura
+    ctx.shadowColor = '#5eead4';
+    ctx.shadowBlur = 24;
+
+    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, ION_RADIUS * 2.1);
+    halo.addColorStop(0, 'rgba(167, 243, 208, 0.72)');
+    halo.addColorStop(0.5, 'rgba(45, 212, 191, 0.25)');
+    halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.beginPath();
+    ctx.arc(0, 0, ION_RADIUS * 2.1, 0, Math.PI * 2);
+    ctx.fillStyle = halo;
+    ctx.fill();
+
+    // Glowing ion sphere
+    const core = ctx.createRadialGradient(-3, -3, 1, 0, 0, ION_RADIUS);
+    core.addColorStop(0, '#ffffff');
+    core.addColorStop(0.55, '#5eead4');
+    core.addColorStop(1, '#059669');
+    ctx.beginPath();
+    ctx.arc(0, 0, ION_RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = core;
+    ctx.fill();
+
+    // Orbiting mini electron speck
+    const ex = Math.cos(timeSec * 5.2) * (ION_RADIUS + 5);
+    const ey = Math.sin(timeSec * 5.2) * (ION_RADIUS + 5);
+    ctx.beginPath();
+    ctx.arc(ex, ey, 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawParticles(ctx, particles) {
+    ctx.save();
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+window.HerbariumRenderer = HerbariumRenderer;
