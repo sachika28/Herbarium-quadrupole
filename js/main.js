@@ -51,6 +51,7 @@
 
   const modals = {
     help: document.getElementById('modal-help'),
+    pause: document.getElementById('modal-pause'),
     complete: document.getElementById('modal-complete'),
     failed: document.getElementById('modal-failed'),
     victory: document.getElementById('modal-victory')
@@ -87,8 +88,14 @@
 
     btnHudMenu: document.getElementById('btn-hud-menu'),
     btnHudLevels: document.getElementById('btn-hud-levels'),
+    btnHudPause: document.getElementById('btn-hud-pause'),
     btnHudRestart: document.getElementById('btn-hud-restart'),
     btnHudMute: document.getElementById('btn-hud-mute'),
+
+    btnPauseResume: document.getElementById('btn-pause-resume'),
+    btnPauseRestart: document.getElementById('btn-pause-restart'),
+    btnPauseLevels: document.getElementById('btn-pause-levels'),
+    btnPauseMenu: document.getElementById('btn-pause-menu'),
 
     briefTag: document.getElementById('brief-tag'),
     briefText: document.getElementById('brief-text'),
@@ -151,6 +158,40 @@
 
   function closeAllModals() {
     Object.values(modals).forEach((m) => m.classList.add('hidden'));
+  }
+
+  function isBlockingModalOpen() {
+    return (
+      !modals.complete.classList.contains('hidden') ||
+      !modals.failed.classList.contains('hidden') ||
+      !modals.victory.classList.contains('hidden') ||
+      !modals.help.classList.contains('hidden')
+    );
+  }
+
+  function pauseGame() {
+    if (activeScreen !== 'game' || !game.state || game.state.finished) return;
+    if (isBlockingModalOpen()) return;
+    if (!game.paused) {
+      game.setPaused(true);
+    }
+    modals.pause.classList.remove('hidden');
+  }
+
+  function resumeGame() {
+    if (activeScreen !== 'game') return;
+    modals.pause.classList.add('hidden');
+    if (game.paused) {
+      game.setPaused(false);
+    }
+  }
+
+  function togglePause() {
+    if (!modals.pause.classList.contains('hidden')) {
+      resumeGame();
+    } else {
+      pauseGame();
+    }
   }
 
   function switchScreen(name) {
@@ -374,7 +415,13 @@
 
   el.btnHudMenu.addEventListener('click', () => switchScreen('menu'));
   el.btnHudLevels.addEventListener('click', () => switchScreen('levels'));
+  el.btnHudPause.addEventListener('click', togglePause);
   el.btnHudRestart.addEventListener('click', () => startLevel(currentLevelIndex));
+
+  el.btnPauseResume.addEventListener('click', resumeGame);
+  el.btnPauseRestart.addEventListener('click', () => startLevel(currentLevelIndex));
+  el.btnPauseLevels.addEventListener('click', () => switchScreen('levels'));
+  el.btnPauseMenu.addEventListener('click', () => switchScreen('menu'));
 
   el.btnNextLevel.addEventListener('click', () => {
     if (currentLevelIndex + 1 < LEVELS.length) {
@@ -413,6 +460,14 @@
 
     if (activeScreen !== 'game') return;
 
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+
+    if (game.paused || isBlockingModalOpen()) return;
+
     const dir = KEY_TO_DIR[e.code];
     if (dir) {
       e.preventDefault();
@@ -424,8 +479,6 @@
     if (e.code === 'KeyR') {
       e.preventDefault();
       startLevel(currentLevelIndex);
-    } else if (e.code === 'Escape') {
-      switchScreen('menu');
     }
   });
 
@@ -438,6 +491,14 @@
 
   window.addEventListener('blur', () => {
     game.clearInputs();
+    pauseGame();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      game.clearInputs();
+      pauseGame();
+    }
   });
 
   // ==================== MOUSE & TOUCH FLORA BUTTONS ====================

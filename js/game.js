@@ -77,7 +77,9 @@ class HerbariumGame {
 
   setPaused(paused) {
     this.paused = Boolean(paused);
-    if (!this.paused) {
+    if (this.paused) {
+      this.clearInputs();
+    } else {
       this.lastFrameTime = performance.now();
     }
   }

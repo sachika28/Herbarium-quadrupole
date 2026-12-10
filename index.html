@@ -113,7 +113,7 @@
       <!-- Top HUD -->
       <header class="hud-bar glass-panel">
         <div class="hud-left">
-          <button id="btn-hud-menu" class="btn btn-ghost btn-sm" title="Main Menu (Esc)">
+          <button id="btn-hud-menu" class="btn btn-ghost btn-sm" title="Main Menu">
             ☰ Menu
           </button>
           <button id="btn-hud-levels" class="btn btn-ghost btn-sm" title="Level Select">
@@ -163,6 +163,9 @@
             <span class="metric-label">Time</span>
             <span class="metric-value mono" id="hud-timer">00:00</span>
           </div>
+          <button id="btn-hud-pause" class="btn btn-secondary btn-sm" title="Pause Game (P / Esc)">
+            ⏸ Pause
+          </button>
           <button id="btn-hud-restart" class="btn btn-secondary btn-sm" title="Restart Level (R)">
             ↻ Restart
           </button>
@@ -245,7 +248,7 @@
           <div class="help-item">
             <div class="help-badge ion">✦</div>
             <h3>1. Quadrupole Flora Control</h3>
-            <p>Use <strong>WASD</strong>, <strong>Arrow Keys</strong>, or hold the <strong>4 on-screen Flora buttons</strong> (North, East, South, West) to energize the conservatory bio-field and guide the drifting ion.</p>
+            <p>Use <strong>WASD</strong>, <strong>Arrow Keys</strong>, or hold the <strong>4 on-screen Flora buttons</strong> (North, East, South, West) to energize the conservatory bio-field and guide the drifting ion. Press <strong>P</strong> or <strong>Esc</strong> to pause, <strong>R</strong> to restart, and <strong>M</strong> to mute.</p>
           </div>
           <div class="help-item">
             <div class="help-badge goal">✿</div>
@@ -265,6 +268,23 @@
         </div>
         <div class="modal-footer">
           <button id="btn-help-ok" class="btn btn-primary">Got It, Let's Play</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card glass-panel">
+        <div class="badge-code">CONSERVATORY SUSPENDED</div>
+        <h2 id="pause-title">Game Paused</h2>
+        <p class="modal-subtitle">Ion drift, timer, and spore hazards are frozen. Press <strong>P</strong> or <strong>Esc</strong> to resume.</p>
+        <div class="modal-actions">
+          <button id="btn-pause-resume" class="btn btn-primary btn-lg">▶ Resume</button>
+          <div class="modal-sub-actions">
+            <button id="btn-pause-restart" class="btn btn-secondary">↻ Restart</button>
+            <button id="btn-pause-levels" class="btn btn-ghost">Level Select</button>
+            <button id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
+          </div>
         </div>
       </div>
     </div>
