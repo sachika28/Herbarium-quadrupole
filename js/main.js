@@ -287,7 +287,8 @@
       !modals.complete.classList.contains('hidden') ||
       !modals.failed.classList.contains('hidden') ||
       !modals.victory.classList.contains('hidden') ||
-      !modals.help.classList.contains('hidden')
+      !modals.help.classList.contains('hidden') ||
+      !modals.theme.classList.contains('hidden')
     );
   }
 
@@ -520,6 +521,21 @@
   el.btnLevelsMute.addEventListener('click', toggleMute);
   el.btnHudMute.addEventListener('click', toggleMute);
 
+  el.btnMenuTheme.addEventListener('click', openThemeModal);
+  el.btnLevelsTheme.addEventListener('click', openThemeModal);
+  el.btnHudTheme.addEventListener('click', openThemeModal);
+  el.btnPauseTheme.addEventListener('click', () => {
+    modals.pause.classList.add('hidden');
+    openThemeModal();
+  });
+  el.btnThemeClose.addEventListener('click', closeThemeModal);
+  el.btnThemeDone.addEventListener('click', closeThemeModal);
+  el.btnToggleAmbient.addEventListener('click', () => {
+    progress.ambientEffects = !progress.ambientEffects;
+    saveProgress(progress);
+    applyAmbientSetting();
+  });
+
   el.btnHowToPlay.addEventListener('click', () => {
     modals.help.classList.remove('hidden');
   });
@@ -528,7 +544,14 @@
 
   el.btnResetProgress.addEventListener('click', () => {
     if (window.confirm('Reset all unlocked levels, scores, and stars?')) {
-      progress = { unlockedLevel: 1, muted: audio.isMuted(), scores: {}, stars: {} };
+      progress = {
+        unlockedLevel: 1,
+        muted: audio.isMuted(),
+        theme: progress.theme,
+        ambientEffects: progress.ambientEffects,
+        scores: {},
+        stars: {}
+      };
       saveProgress(progress);
       renderLevelsGrid();
       refreshMenuStats();
