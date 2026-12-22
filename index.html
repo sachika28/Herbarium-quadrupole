@@ -83,7 +83,11 @@
           <div class="menu-sub-actions">
             <button id="btn-how-to-play" class="btn btn-ghost">
               <span class="btn-icon">📖</span>
-              <span>How to Play</span>
+              <span>Guide</span>
+            </button>
+            <button id="btn-menu-theme" class="btn btn-ghost" title="Change Theme (T)">
+              <span class="btn-icon" id="menu-theme-icon">🎨</span>
+              <span>Themes</span>
             </button>
             <button id="btn-menu-mute" class="btn btn-ghost" aria-pressed="false">
               <span class="btn-icon" id="menu-mute-icon">🔊</span>
@@ -103,6 +107,9 @@
             <h2 class="section-title">Select Conservatory Level</h2>
           </div>
           <div class="levels-header-actions">
+            <button id="btn-levels-theme" class="btn btn-ghost btn-sm" title="Change Theme (T)">
+              <span id="levels-theme-icon">🎨</span> Theme
+            </button>
             <button id="btn-levels-mute" class="btn btn-ghost btn-sm" title="Toggle Sound">
               <span id="levels-mute-icon">🔊</span>
             </button>
@@ -181,6 +188,9 @@
           </button>
           <button id="btn-hud-restart" class="btn btn-secondary btn-sm" title="Restart Level (R)">
             ↻ Restart
+          </button>
+          <button id="btn-hud-theme" class="btn btn-ghost btn-sm" title="Change Theme (T)">
+            <span id="hud-theme-icon">🎨</span>
           </button>
           <button id="btn-hud-mute" class="btn btn-ghost btn-sm" title="Toggle Sound (M)">
             <span id="hud-mute-icon">🔊</span>
@@ -294,6 +304,7 @@
         <div class="modal-actions">
           <button id="btn-pause-resume" class="btn btn-primary btn-lg">▶ Resume</button>
           <div class="modal-sub-actions">
+            <button id="btn-pause-theme" class="btn btn-secondary">🎨 Theme</button>
             <button id="btn-pause-restart" class="btn btn-secondary">↻ Restart</button>
             <button id="btn-pause-levels" class="btn btn-ghost">Level Select</button>
             <button id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
