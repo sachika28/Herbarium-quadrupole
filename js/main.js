@@ -603,6 +603,17 @@
       return;
     }
 
+    if (e.code === 'KeyT') {
+      cycleTheme();
+      return;
+    }
+
+    if (e.code === 'Escape' && !modals.theme.classList.contains('hidden')) {
+      e.preventDefault();
+      closeThemeModal();
+      return;
+    }
+
     if (activeScreen !== 'game') return;
 
     if (e.code === 'KeyP' || e.code === 'Escape') {
