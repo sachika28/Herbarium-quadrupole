@@ -213,6 +213,29 @@ body.ambient-reduced .ambient-sunbeams {
   opacity: 0;
 }
 
+.ambient-sunbeams {
+  position: absolute;
+  inset: -20%;
+  background:
+    linear-gradient(118deg, transparent 22%, var(--beam-color) 32%, transparent 42%),
+    linear-gradient(118deg, transparent 54%, var(--beam-color) 62%, transparent 72%);
+  opacity: 0.75;
+  animation: swayBeams 20s ease-in-out infinite alternate;
+  transition: opacity 0.4s ease, background 0.45s ease;
+}
+
+@keyframes swayBeams {
+  0% { transform: translateX(-3%) rotate(-1deg); }
+  100% { transform: translateX(3%) rotate(1deg); }
+}
+
+.ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 42%, var(--vignette-color) 100%);
+  pointer-events: none;
+}
+
 /* ==================== APP SHELL & SCREENS ==================== */
 .app-shell {
   position: relative;
