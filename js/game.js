@@ -247,7 +247,8 @@ class HerbariumGame {
         st.ion.vy -= 1.25 * vn * n.y;
         if (Math.abs(vn) > 75) {
           this.audio.playWallTap();
-          this.spawnParticles(st.ion.x - n.x * ION_RADIUS, st.ion.y - n.y * ION_RADIUS, '#6ee7b7', 4, 55);
+          const wallColor = this.theme ? this.theme.canvas.wallParticle : '#6ee7b7';
+          this.spawnParticles(st.ion.x - n.x * ION_RADIUS, st.ion.y - n.y * ION_RADIUS, wallColor, 4, 55);
         }
       }
     }
@@ -279,7 +280,8 @@ class HerbariumGame {
           c.collected = true;
           st.score += 250;
           this.audio.playCollect();
-          this.spawnParticles(c.x, c.y, '#fde68a', 16, 130);
+          const collectColor = this.theme ? this.theme.canvas.collectParticle : '#fde68a';
+          this.spawnParticles(c.x, c.y, collectColor, 16, 130);
           this.updateObjectivesState(false);
         }
       }
@@ -293,7 +295,8 @@ class HerbariumGame {
           r.activated = true;
           st.score += 300;
           this.audio.playRelaySync();
-          this.spawnParticles(r.x, r.y, '#4ade80', 18, 140);
+          const relayColor = this.theme ? this.theme.canvas.relayParticle : '#4ade80';
+          this.spawnParticles(r.x, r.y, relayColor, 18, 140);
           this.callbacks.onToast(`✦ ${r.label} Relay Synchronized!`);
           this.updateObjectivesState(false);
         }
@@ -354,7 +357,8 @@ class HerbariumGame {
 
     if (!silent && !wasUnlocked && st.unlockedGoal) {
       this.audio.playGateOpen();
-      this.spawnParticles(st.level.goal.x, st.level.goal.y, '#6ee7b7', 24, 150);
+      const gateColor = this.theme ? this.theme.canvas.wallParticle : '#6ee7b7';
+      this.spawnParticles(st.level.goal.x, st.level.goal.y, gateColor, 24, 150);
       this.callbacks.onToast(`✿ ${st.level.goal.label} Unlocked! Glide to the Destination!`);
     }
   }
@@ -366,7 +370,8 @@ class HerbariumGame {
     st.score = Math.max(0, st.score - 100);
 
     this.audio.playSporeHit();
-    this.spawnParticles(st.ion.x, st.ion.y, '#fb7185', 22, 165);
+    const sporeColor = this.theme ? this.theme.canvas.sporeParticle : '#fb7185';
+    this.spawnParticles(st.ion.x, st.ion.y, sporeColor, 22, 165);
 
     // Knock ion away from hazard while keeping it inside tube
     const dx = st.ion.x - hazard.x;
