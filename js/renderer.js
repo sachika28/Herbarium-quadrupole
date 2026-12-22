@@ -48,21 +48,35 @@ class HerbariumRenderer {
    */
   bakeLevel(level) {
     const sctx = this.staticCtx;
+    const pal = this._palette();
     sctx.clearRect(0, 0, this.width, this.height);
 
     // Deep conservatory background gradient
     const bg = sctx.createRadialGradient(
-      this.width * 0.5, this.height * 0.48, 40,
-      this.width * 0.5, this.height * 0.5, 620
+      this.width * 0.5, this.height * 0.44, 40,
+      this.width * 0.5, this.height * 0.5, 640
     );
-    bg.addColorStop(0, '#0b2b1b');
-    bg.addColorStop(0.6, '#071b11');
-    bg.addColorStop(1, '#030d08');
+    bg.addColorStop(0, pal.bgCenter);
+    bg.addColorStop(0.58, pal.bgMid);
+    bg.addColorStop(1, pal.bgEdge);
     sctx.fillStyle = bg;
     sctx.fillRect(0, 0, this.width, this.height);
 
+    // Soft conservatory skylight pool glow
+    const floorGlow = sctx.createRadialGradient(
+      this.width * 0.5, this.height * 0.92, 20,
+      this.width * 0.5, this.height * 0.92, 420
+    );
+    floorGlow.addColorStop(0, pal.floorGlow);
+    floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    sctx.fillStyle = floorGlow;
+    sctx.fillRect(0, 0, this.width, this.height);
+
+    // Victorian glasshouse arched dome framing
+    this._drawGlasshouseArches(sctx, pal);
+
     // Subtle botanical leaf-vein grid lines
-    sctx.strokeStyle = 'rgba(110, 231, 183, 0.045)';
+    sctx.strokeStyle = pal.gridLine;
     sctx.lineWidth = 1;
     for (let x = 40; x < this.width; x += 40) {
       sctx.beginPath();
@@ -80,7 +94,7 @@ class HerbariumRenderer {
     // Subtle quadrupole axis lines connecting N-S and W-E flora points
     sctx.save();
     sctx.setLineDash([6, 10]);
-    sctx.strokeStyle = 'rgba(94, 234, 212, 0.09)';
+    sctx.strokeStyle = pal.axisLine;
     sctx.lineWidth = 1.5;
     sctx.beginPath();
     sctx.moveTo(this.width / 2, 34);
@@ -135,11 +149,54 @@ class HerbariumRenderer {
     sctx.save();
     sctx.beginPath();
     sctx.arc(level.start.x, level.start.y, 20, 0, Math.PI * 2);
-    sctx.strokeStyle = 'rgba(94, 234, 212, 0.38)';
+    sctx.strokeStyle = pal.startPad;
     sctx.lineWidth = 2;
     sctx.setLineDash([4, 4]);
     sctx.stroke();
     sctx.restore();
+  }
+
+  _drawGlasshouseArches(ctx, pal) {
+    const cx = this.width * 0.5;
+    ctx.save();
+    ctx.strokeStyle = pal.archStroke;
+    ctx.lineWidth = 1.6;
+
+    // Outer vaulted conservatory arch
+    ctx.beginPath();
+    ctx.moveTo(48, this.height);
+    ctx.lineTo(48, 220);
+    ctx.quadraticCurveTo(cx, -120, this.width - 48, 220);
+    ctx.lineTo(this.width - 48, this.height);
+    ctx.stroke();
+
+    // Inner ribbed glass arch
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = pal.archHighlight;
+    ctx.beginPath();
+    ctx.moveTo(145, this.height);
+    ctx.lineTo(145, 250);
+    ctx.quadraticCurveTo(cx, -30, this.width - 145, 250);
+    ctx.lineTo(this.width - 145, this.height);
+    ctx.stroke();
+
+    // Radial dome ribs from skylight crown
+    const ribCount = 7;
+    for (let i = 0; i < ribCount; i++) {
+      const t = i / (ribCount - 1);
+      const tx = 48 + t * (this.width - 96);
+      ctx.beginPath();
+      ctx.moveTo(cx, -10);
+      ctx.quadraticCurveTo((cx + tx) * 0.5, 110, tx, this.height);
+      ctx.stroke();
+    }
+
+    // Horizontal mullion ring
+    ctx.beginPath();
+    ctx.ellipse(cx, 190, this.width * 0.45, 36, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   render(state, timeSec, dt) {
