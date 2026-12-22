@@ -1351,6 +1351,106 @@ body.ambient-reduced .ambient-sunbeams {
   animation: pulseIon 2s ease-in-out infinite;
 }
 
+/* ==================== THEME PICKER MODAL ==================== */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  border: 1.5px solid var(--glass-border);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.theme-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--mint-glow);
+}
+
+.theme-card.active {
+  border-color: var(--mint-glow);
+  box-shadow: 0 0 0 2px var(--mint-glow), 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.theme-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.theme-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.theme-active-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--mint-glow);
+  color: var(--btn-primary-text);
+  display: none;
+}
+
+.theme-card.active .theme-active-badge {
+  display: inline-block;
+}
+
+.theme-card-tagline {
+  font-size: 0.79rem;
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
+.theme-swatches {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.theme-swatch {
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.theme-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  border: 1px solid var(--glass-border);
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.theme-options-row strong {
+  color: var(--text-main);
+}
+
 /* ==================== RESPONSIVE (TABLET & MOBILE) ==================== */
 @media (max-width: 1020px) {
   .play-workspace {
@@ -1429,6 +1529,14 @@ body.ambient-reduced .ambient-sunbeams {
 
   .help-grid {
     grid-template-columns: 1fr;
+  }
+
+  .theme-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-sub-actions {
+    grid-template-columns: 1fr 1fr;
   }
 
   .stats-summary {
