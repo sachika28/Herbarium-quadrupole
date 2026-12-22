@@ -295,6 +295,32 @@
       </div>
     </div>
 
+    <!-- Theme Picker Modal -->
+    <div id="modal-theme" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="theme-title">
+      <div class="modal-card glass-panel modal-lg">
+        <div class="modal-header">
+          <div>
+            <div class="badge-code">CONSERVATORY ATMOSPHERE</div>
+            <h2 id="theme-title" style="margin-top:6px;">Choose Conservatory Theme</h2>
+          </div>
+          <button id="btn-theme-close" class="btn btn-ghost btn-sm" aria-label="Close">✕</button>
+        </div>
+        <p class="modal-subtitle">
+          Pick a botanical glasshouse palette. You can also press <strong>T</strong> anytime to cycle themes live.
+        </p>
+        <div id="theme-grid" class="theme-grid" role="list">
+          <!-- Populated dynamically by main.js -->
+        </div>
+        <div class="theme-options-row">
+          <span><strong>Ambient Particles &amp; Sunbeams</strong> — floating pollen, petals, and skylight rays.</span>
+          <button id="btn-toggle-ambient" class="btn btn-secondary btn-sm" aria-pressed="true">On</button>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-theme-done" class="btn btn-primary">Done</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Pause Modal -->
     <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div class="modal-card glass-panel">
