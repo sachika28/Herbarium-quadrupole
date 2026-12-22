@@ -141,15 +141,21 @@ class HerbariumRenderer {
     };
 
     // Layer 1: Dark mossy outer vine casing
-    drawAllShapes(11, 'stroke', '#04140c', 'rgba(16, 185, 129, 0.25)', 18);
+    drawAllShapes(11, 'stroke', pal.tubeOuter, pal.tubeOuterGlow, 20);
     // Layer 2: Bioluminescent glass rim
-    drawAllShapes(4, 'stroke', '#257953');
+    drawAllShapes(4, 'stroke', pal.tubeRim);
     // Layer 3: Inner luminous rim highlight
-    drawAllShapes(1.5, 'stroke', '#4ade80');
-    // Layer 4: Translucent emerald sap interior
-    drawAllShapes(0, 'stroke', '#0c2b1c');
+    drawAllShapes(1.5, 'stroke', pal.tubeRimBright);
+    // Layer 4: Translucent sap interior
+    drawAllShapes(0, 'stroke', pal.tubeInterior);
     // Layer 5: Soft central lumen channel highlight
-    drawAllShapes(-11, 'stroke', '#113a26');
+    drawAllShapes(-11, 'stroke', pal.tubeLumen);
+    // Layer 6: Subtle glass specular highlight sheen
+    sctx.save();
+    sctx.globalCompositeOperation = 'screen';
+    sctx.translate(-3, -3);
+    drawAllShapes(-18, 'stroke', pal.tubeSpecular);
+    sctx.restore();
 
     // Draw subtle decorative start pad
     sctx.save();
