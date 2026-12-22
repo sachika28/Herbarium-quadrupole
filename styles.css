@@ -154,6 +154,65 @@ html, body {
 .left-fern { left: -20px; }
 .right-fern { right: -20px; }
 
+.ambient-particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.ambient-particle {
+  position: absolute;
+  bottom: -24px;
+  border-radius: 50%;
+  background: var(--mote-color);
+  box-shadow: 0 0 10px var(--mote-color);
+  opacity: 0;
+  animation: driftParticle linear infinite;
+}
+
+.ambient-particle.shape-petal {
+  border-radius: 70% 10% 70% 10%;
+}
+
+.ambient-particle.shape-leaf {
+  border-radius: 80% 5% 80% 5%;
+}
+
+.ambient-particle.shape-bubble {
+  background: transparent;
+  border: 1.5px solid var(--mote-color);
+  box-shadow: inset 0 0 4px var(--mote-color);
+}
+
+.ambient-particle.shape-frost {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+@keyframes driftParticle {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 36px), -108vh, 0) rotate(260deg);
+    opacity: 0;
+  }
+}
+
+body.ambient-reduced .ambient-particles,
+body.ambient-reduced .ambient-sunbeams {
+  opacity: 0;
+}
+
 /* ==================== APP SHELL & SCREENS ==================== */
 .app-shell {
   position: relative;
