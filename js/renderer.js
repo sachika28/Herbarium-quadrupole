@@ -686,6 +686,7 @@ class HerbariumRenderer {
   }
 
   drawSpore(ctx, sp, timeSec) {
+    const pal = this._palette();
     ctx.save();
     ctx.translate(sp.x, sp.y);
 
@@ -693,15 +694,15 @@ class HerbariumRenderer {
     const pulse = 1 + Math.sin(timeSec * 6 + sp.phase) * 0.12;
     ctx.beginPath();
     ctx.arc(0, 0, sp.r * 1.48 * pulse, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.18)';
+    ctx.fillStyle = pal.sporeHalo;
     ctx.fill();
 
     // Spinning toxic cilia
-    ctx.shadowColor = '#fb7185';
+    ctx.shadowColor = pal.sporeGlow;
     ctx.shadowBlur = 14;
     ctx.rotate(timeSec * 2.6 + sp.phase);
     const arms = 10;
-    ctx.strokeStyle = '#fda4af';
+    ctx.strokeStyle = pal.sporeCilia;
     ctx.lineWidth = 1.8;
     for (let i = 0; i < arms; i++) {
       const a = (i * Math.PI * 2) / arms;
@@ -713,9 +714,9 @@ class HerbariumRenderer {
 
     // Spore core
     const grad = ctx.createRadialGradient(-3, -3, 1, 0, 0, sp.r);
-    grad.addColorStop(0, '#fecdd3');
-    grad.addColorStop(0.45, '#fb7185');
-    grad.addColorStop(1, '#9f1239');
+    grad.addColorStop(0, pal.sporeCoreA);
+    grad.addColorStop(0.45, pal.sporeCoreB);
+    grad.addColorStop(1, pal.sporeCoreC);
     ctx.beginPath();
     ctx.arc(0, 0, sp.r, 0, Math.PI * 2);
     ctx.fillStyle = grad;
@@ -726,6 +727,7 @@ class HerbariumRenderer {
 
   drawTrail(ctx, trail) {
     if (trail.length < 2) return;
+    const pal = this._palette();
     ctx.save();
     ctx.lineCap = 'round';
     for (let i = 1; i < trail.length; i++) {
@@ -735,7 +737,7 @@ class HerbariumRenderer {
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y);
       ctx.lineTo(p1.x, p1.y);
-      ctx.strokeStyle = `rgba(94, 234, 212, ${ratio * 0.48})`;
+      ctx.strokeStyle = this._tint(pal.trailColor, ratio * 0.48);
       ctx.lineWidth = ratio * 11;
       ctx.stroke();
     }
@@ -755,16 +757,17 @@ class HerbariumRenderer {
   }
 
   _drawIonBody(ctx, ion, timeSec) {
+    const pal = this._palette();
     ctx.save();
     ctx.translate(ion.x, ion.y);
 
     // Outer bioluminescent aura
-    ctx.shadowColor = '#5eead4';
+    ctx.shadowColor = pal.ionGlow;
     ctx.shadowBlur = 24;
 
     const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, ION_RADIUS * 2.1);
-    halo.addColorStop(0, 'rgba(167, 243, 208, 0.72)');
-    halo.addColorStop(0.5, 'rgba(45, 212, 191, 0.25)');
+    halo.addColorStop(0, pal.ionHaloA);
+    halo.addColorStop(0.5, pal.ionHaloB);
     halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
     ctx.beginPath();
     ctx.arc(0, 0, ION_RADIUS * 2.1, 0, Math.PI * 2);
@@ -774,8 +777,8 @@ class HerbariumRenderer {
     // Glowing ion sphere
     const core = ctx.createRadialGradient(-3, -3, 1, 0, 0, ION_RADIUS);
     core.addColorStop(0, '#ffffff');
-    core.addColorStop(0.55, '#5eead4');
-    core.addColorStop(1, '#059669');
+    core.addColorStop(0.55, pal.ionCoreMid);
+    core.addColorStop(1, pal.ionCoreEdge);
     ctx.beginPath();
     ctx.arc(0, 0, ION_RADIUS, 0, Math.PI * 2);
     ctx.fillStyle = core;
@@ -786,7 +789,7 @@ class HerbariumRenderer {
     const ey = Math.sin(timeSec * 5.2) * (ION_RADIUS + 5);
     ctx.beginPath();
     ctx.arc(ex, ey, 2.4, 0, Math.PI * 2);
-    ctx.fillStyle = '#fef3c7';
+    ctx.fillStyle = pal.ionOrbit;
     ctx.fill();
 
     ctx.restore();
