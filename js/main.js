@@ -57,6 +57,7 @@
 
   const modals = {
     help: document.getElementById('modal-help'),
+    theme: document.getElementById('modal-theme'),
     pause: document.getElementById('modal-pause'),
     complete: document.getElementById('modal-complete'),
     failed: document.getElementById('modal-failed'),
@@ -64,6 +65,7 @@
   };
 
   const el = {
+    ambientParticles: document.getElementById('ambient-particles'),
     menuUnlockedCount: document.getElementById('menu-unlocked-count'),
     menuTotalScore: document.getElementById('menu-total-score'),
     menuTotalStars: document.getElementById('menu-total-stars'),
@@ -71,12 +73,16 @@
     btnPlayLabel: document.getElementById('btn-play-label'),
     btnLevelSelect: document.getElementById('btn-level-select'),
     btnHowToPlay: document.getElementById('btn-how-to-play'),
+    btnMenuTheme: document.getElementById('btn-menu-theme'),
+    menuThemeIcon: document.getElementById('menu-theme-icon'),
     btnMenuMute: document.getElementById('btn-menu-mute'),
     menuMuteIcon: document.getElementById('menu-mute-icon'),
     menuMuteLabel: document.getElementById('menu-mute-label'),
 
     levelsGrid: document.getElementById('levels-grid'),
     btnLevelsBack: document.getElementById('btn-levels-back'),
+    btnLevelsTheme: document.getElementById('btn-levels-theme'),
+    levelsThemeIcon: document.getElementById('levels-theme-icon'),
     btnLevelsMute: document.getElementById('btn-levels-mute'),
     levelsMuteIcon: document.getElementById('levels-mute-icon'),
     btnResetProgress: document.getElementById('btn-reset-progress'),
@@ -91,17 +97,25 @@
     hudScore: document.getElementById('hud-score'),
     hudTimer: document.getElementById('hud-timer'),
     hudMuteIcon: document.getElementById('hud-mute-icon'),
+    hudThemeIcon: document.getElementById('hud-theme-icon'),
 
     btnHudMenu: document.getElementById('btn-hud-menu'),
     btnHudLevels: document.getElementById('btn-hud-levels'),
     btnHudPause: document.getElementById('btn-hud-pause'),
     btnHudRestart: document.getElementById('btn-hud-restart'),
+    btnHudTheme: document.getElementById('btn-hud-theme'),
     btnHudMute: document.getElementById('btn-hud-mute'),
 
     btnPauseResume: document.getElementById('btn-pause-resume'),
+    btnPauseTheme: document.getElementById('btn-pause-theme'),
     btnPauseRestart: document.getElementById('btn-pause-restart'),
     btnPauseLevels: document.getElementById('btn-pause-levels'),
     btnPauseMenu: document.getElementById('btn-pause-menu'),
+
+    themeGrid: document.getElementById('theme-grid'),
+    btnThemeClose: document.getElementById('btn-theme-close'),
+    btnThemeDone: document.getElementById('btn-theme-done'),
+    btnToggleAmbient: document.getElementById('btn-toggle-ambient'),
 
     briefTag: document.getElementById('brief-tag'),
     briefText: document.getElementById('brief-text'),
@@ -152,6 +166,35 @@
     onLevelComplete: handleLevelComplete,
     onLevelFail: handleLevelFail
   });
+
+  function spawnAmbientParticles(theme) {
+    if (!el.ambientParticles) return;
+    const shape = (theme && theme.particleType) || 'pollen';
+    el.ambientParticles.innerHTML = '';
+    const count = 22;
+    for (let i = 0; i < count; i++) {
+      const node = document.createElement('span');
+      const size = shape === 'petal' || shape === 'leaf'
+        ? 8 + Math.random() * 8
+        : 4 + Math.random() * 6;
+      node.className = `ambient-particle shape-${shape}`;
+      node.style.width = `${size}px`;
+      node.style.height = `${shape === 'petal' || shape === 'leaf' ? size * 0.65 : size}px`;
+      node.style.left = `${Math.random() * 100}%`;
+      node.style.animationDuration = `${12 + Math.random() * 16}s`;
+      node.style.animationDelay = `${-Math.random() * 20}s`;
+      node.style.setProperty('--drift-x', `${(Math.random() - 0.5) * 140}px`);
+      el.ambientParticles.appendChild(node);
+    }
+  }
+
+  function applyAmbientSetting() {
+    document.body.classList.toggle('ambient-reduced', !progress.ambientEffects);
+    if (el.btnToggleAmbient) {
+      el.btnToggleAmbient.textContent = progress.ambientEffects ? 'On' : 'Off';
+      el.btnToggleAmbient.setAttribute('aria-pressed', String(progress.ambientEffects));
+    }
+  }
 
   function showToast(msg) {
     el.stageToast.textContent = msg;
