@@ -15,14 +15,32 @@ class HerbariumRenderer {
     this.staticCanvas.height = this.height;
     this.staticCtx = this.staticCanvas.getContext('2d');
 
-    this.ambientMotes = Array.from({ length: 34 }, () => ({
+    this.theme = (typeof window.getHerbariumTheme === 'function')
+      ? window.getHerbariumTheme('emerald')
+      : null;
+
+    this.ambientMotes = Array.from({ length: 38 }, () => ({
       x: Math.random() * this.width,
       y: Math.random() * this.height,
-      r: 1 + Math.random() * 2.2,
+      r: 1.1 + Math.random() * 2.4,
       speedY: -6 - Math.random() * 14,
       drift: Math.random() * Math.PI * 2,
-      alpha: 0.15 + Math.random() * 0.35
+      alpha: 0.16 + Math.random() * 0.38
     }));
+  }
+
+  setTheme(theme) {
+    if (!theme) return;
+    this.theme = theme;
+  }
+
+  _palette() {
+    if (this.theme && this.theme.canvas) return this.theme.canvas;
+    return window.getHerbariumTheme('emerald').canvas;
+  }
+
+  _tint(template, alpha) {
+    return template.replace('{a}', alpha.toFixed(3));
   }
 
   /**
