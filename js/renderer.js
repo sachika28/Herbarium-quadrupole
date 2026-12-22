@@ -78,6 +78,9 @@ class HerbariumRenderer {
     // Layered botanical fern and vine silhouettes around conservatory edges
     this._drawBotanicalSilhouettes(sctx, pal);
 
+    // Soft diagonal sunbeam shafts from upper skylight
+    this._drawSunbeams(sctx, pal);
+
     // Subtle botanical leaf-vein grid lines
     sctx.strokeStyle = pal.gridLine;
     sctx.lineWidth = 1;
@@ -267,6 +270,30 @@ class HerbariumRenderer {
     drawVine(88, 1);
     drawVine(this.width - 88, -1);
 
+    ctx.restore();
+  }
+
+  _drawSunbeams(ctx, pal) {
+    ctx.save();
+    const beams = [
+      { x: 160, w: 120, spread: 190 },
+      { x: 430, w: 145, spread: 210 },
+      { x: 690, w: 110, spread: 170 }
+    ];
+    for (const b of beams) {
+      const grad = ctx.createLinearGradient(b.x, 0, b.x + b.spread, this.height);
+      grad.addColorStop(0, pal.sunbeam);
+      grad.addColorStop(0.75, pal.sunbeam);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(b.x, 0);
+      ctx.lineTo(b.x + b.w, 0);
+      ctx.lineTo(b.x + b.w + b.spread, this.height);
+      ctx.lineTo(b.x + b.spread * 0.65, this.height);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
