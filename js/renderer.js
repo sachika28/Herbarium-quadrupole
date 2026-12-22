@@ -399,6 +399,7 @@ class HerbariumRenderer {
   }
 
   drawTideCurrents(ctx, level, tideInfo, timeSec) {
+    const pal = this._palette();
     const { phaseFactor, isFlood, isSlack } = tideInfo;
     const absStrength = Math.abs(phaseFactor);
     if (absStrength < 0.05) return;
@@ -411,14 +412,14 @@ class HerbariumRenderer {
       const angle = Math.atan2(dirY, dirX);
 
       const tint = isSlack
-        ? 'rgba(167, 243, 208, 0.14)'
+        ? pal.slackTint
         : isFlood
-          ? `rgba(56, 189, 248, ${0.18 + absStrength * 0.25})`
-          : `rgba(251, 191, 36, ${0.18 + absStrength * 0.25})`;
+          ? this._tint(pal.floodTint, 0.18 + absStrength * 0.25)
+          : this._tint(pal.ebbTint, 0.18 + absStrength * 0.25);
 
       // Subtle zone divider if multi-zone
       if (level.tide.zones.length > 1) {
-        ctx.strokeStyle = 'rgba(110, 231, 183, 0.12)';
+        ctx.strokeStyle = pal.zoneBorder;
         ctx.lineWidth = 1;
         ctx.strokeRect(zone.x + 2, zone.y + 2, zone.w - 4, zone.h - 4);
       }
@@ -455,10 +456,11 @@ class HerbariumRenderer {
   }
 
   drawSporeTracks(ctx, spores) {
+    const pal = this._palette();
     ctx.save();
     ctx.setLineDash([4, 7]);
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(251, 113, 133, 0.24)';
+    ctx.strokeStyle = pal.sporeTrack;
 
     for (const sp of spores) {
       if (sp.type === 'patrol') {
@@ -476,6 +478,7 @@ class HerbariumRenderer {
   }
 
   drawFloraControlPoints(ctx, activeDirs, ion, timeSec) {
+    const pal = this._palette();
     const nodes = [
       { key: 'up', x: this.width / 2, y: 24, angle: Math.PI / 2, label: 'N • AUXIN' },
       { key: 'right', x: this.width - 26, y: this.height / 2, angle: Math.PI, label: 'E • PHLOEM' },
@@ -490,8 +493,8 @@ class HerbariumRenderer {
       // Bio-field beam toward ion when active
       if (active) {
         const grad = ctx.createLinearGradient(n.x, n.y, ion.x, ion.y);
-        grad.addColorStop(0, 'rgba(110, 231, 183, 0.45)');
-        grad.addColorStop(1, 'rgba(94, 234, 212, 0.04)');
+        grad.addColorStop(0, pal.floraBeam);
+        grad.addColorStop(1, pal.floraBeamEnd);
         ctx.strokeStyle = grad;
         ctx.lineWidth = 3;
         ctx.setLineDash([8, 6]);
@@ -508,7 +511,7 @@ class HerbariumRenderer {
       const pulse = active ? 1.25 + Math.sin(timeSec * 14) * 0.08 : 1 + Math.sin(timeSec * 2.2) * 0.04;
       ctx.scale(pulse, pulse);
 
-      ctx.shadowColor = active ? '#6ee7b7' : 'rgba(52, 211, 153, 0.4)';
+      ctx.shadowColor = active ? pal.floraActive : pal.floraIdle;
       ctx.shadowBlur = active ? 20 : 8;
 
       const petalCount = 6;
@@ -517,7 +520,7 @@ class HerbariumRenderer {
         ctx.rotate((p * Math.PI * 2) / petalCount + timeSec * (active ? 1.4 : 0.25));
         ctx.beginPath();
         ctx.ellipse(0, -10, 4.5, 8.5, 0, 0, Math.PI * 2);
-        ctx.fillStyle = active ? '#6ee7b7' : 'rgba(52, 211, 153, 0.45)';
+        ctx.fillStyle = active ? pal.floraActive : pal.floraIdle;
         ctx.fill();
         ctx.restore();
       }
@@ -525,7 +528,7 @@ class HerbariumRenderer {
       // Center pistil
       ctx.beginPath();
       ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
-      ctx.fillStyle = active ? '#fef3c7' : '#a7f3d0';
+      ctx.fillStyle = active ? pal.floraPistilActive : pal.floraPistilIdle;
       ctx.fill();
       ctx.restore();
 
@@ -533,7 +536,7 @@ class HerbariumRenderer {
       ctx.save();
       ctx.font = '700 10px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = active ? '#a7f3d0' : 'rgba(153, 203, 179, 0.55)';
+      ctx.fillStyle = active ? pal.floraLabelActive : pal.floraLabelIdle;
       const lx = n.key === 'left' ? 42 : n.key === 'right' ? this.width - 42 : n.x;
       const ly = n.key === 'up' ? 48 : n.key === 'down' ? this.height - 42 : n.y + 27;
       ctx.fillText(n.label, lx, ly);
