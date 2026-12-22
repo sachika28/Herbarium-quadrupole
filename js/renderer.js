@@ -358,18 +358,42 @@ class HerbariumRenderer {
   }
 
   updateAndDrawMotes(ctx, timeSec, dt) {
+    const pal = this._palette();
+    const shape = (this.theme && this.theme.particleType) || 'pollen';
     ctx.save();
     for (const m of this.ambientMotes) {
       m.y += m.speedY * dt;
       m.x += Math.sin(timeSec * 0.9 + m.drift) * 6 * dt;
-      if (m.y < -6) {
-        m.y = this.height + 6;
+      if (m.y < -8) {
+        m.y = this.height + 8;
         m.x = Math.random() * this.width;
       }
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(167, 243, 208, ${m.alpha})`;
-      ctx.fill();
+      const color = this._tint(pal.moteColor, m.alpha);
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      if (shape === 'petal' || shape === 'leaf') {
+        ctx.rotate(timeSec * 0.8 + m.drift);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.r * 1.9, m.r * 0.95, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shape === 'bubble') {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, m.r * 1.35, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (shape === 'frost') {
+        ctx.rotate(Math.PI / 4 + timeSec * 0.4);
+        ctx.fillStyle = color;
+        ctx.fillRect(-m.r, -m.r, m.r * 2, m.r * 2);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      ctx.restore();
     }
     ctx.restore();
   }
