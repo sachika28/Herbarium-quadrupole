@@ -485,7 +485,33 @@
     }
   });
 
+  function getTheme(id) {
+    return THEMES[id] || THEMES[THEME_ORDER[0]];
+  }
+
+  function listThemes() {
+    return THEME_ORDER.map((id) => THEMES[id]);
+  }
+
+  function nextThemeId(currentId) {
+    const idx = THEME_ORDER.indexOf(currentId);
+    if (idx === -1) return THEME_ORDER[0];
+    return THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+  }
+
+  function applyThemeToDOM(id) {
+    const theme = getTheme(id);
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.dataset.theme = theme.id;
+    }
+    return theme;
+  }
+
   window.HERBARIUM_THEME_ORDER = THEME_ORDER;
   window.HERBARIUM_THEMES = THEMES;
   window.registerHerbariumTheme = registerTheme;
+  window.getHerbariumTheme = getTheme;
+  window.listHerbariumThemes = listThemes;
+  window.nextHerbariumThemeId = nextThemeId;
+  window.applyHerbariumTheme = applyThemeToDOM;
 })();
