@@ -9,9 +9,21 @@
 <body>
   <!-- Ambient Botanical Background Layer -->
   <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-lattice"></div>
+    <svg class="ambient-arch-layer" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+      <path d="M120 900 V420 A600 340 0 0 1 1320 420 V900" stroke="currentColor" stroke-width="2" />
+      <path d="M260 900 V460 A460 280 0 0 1 1180 460 V900" stroke="currentColor" stroke-width="1.5" stroke-dasharray="10 8" />
+      <path d="M440 900 V500 A280 220 0 0 1 1000 500 V900" stroke="currentColor" stroke-width="1.5" />
+      <line x1="720" y1="80" x2="720" y2="900" stroke="currentColor" stroke-width="1.2" opacity="0.6" />
+      <line x1="420" y1="150" x2="260" y2="900" stroke="currentColor" stroke-width="1" opacity="0.45" />
+      <line x1="1020" y1="150" x2="1180" y2="900" stroke="currentColor" stroke-width="1" opacity="0.45" />
+      <ellipse cx="720" cy="420" rx="600" ry="68" stroke="currentColor" stroke-width="1.2" opacity="0.35" />
+    </svg>
+    <div class="ambient-sunbeams"></div>
     <div class="ambient-orb orb-1"></div>
     <div class="ambient-orb orb-2"></div>
     <div class="ambient-orb orb-3"></div>
+    <div id="ambient-particles" class="ambient-particles"></div>
     <svg class="botanical-silhouette left-fern" viewBox="0 0 220 500" fill="none">
       <path d="M20 500 C30 350, 75 220, 140 40" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
       <path d="M52 380 C10 350, 5 310, 42 290 C65 320, 68 355, 52 380Z" fill="currentColor" opacity="0.35"/>
@@ -27,6 +39,7 @@
       <path d="M132 238 C178 210, 186 170, 150 152 C125 182, 120 212, 132 238Z" fill="currentColor" opacity="0.3"/>
       <path d="M112 172 C65 152, 38 122, 55 98 C88 112, 104 140, 112 172Z" fill="currentColor" opacity="0.25"/>
     </svg>
+    <div class="ambient-vignette"></div>
   </div>
 
   <div id="app" class="app-shell">
