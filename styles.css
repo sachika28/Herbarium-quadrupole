@@ -2,9 +2,19 @@
   --bg-deep: #05140d;
   --bg-forest: #0a2417;
   --bg-canopy: #103824;
+  --bg-radial-spot: #113b26;
   --glass-bg: rgba(9, 31, 20, 0.78);
   --glass-border: rgba(110, 231, 183, 0.22);
   --glass-highlight: rgba(167, 243, 208, 0.12);
+
+  --orb-1: #10b981;
+  --orb-2: #2dd4bf;
+  --orb-3: #84cc16;
+  --fern-color: #34d399;
+  --arch-color: rgba(110, 231, 183, 0.14);
+  --beam-color: rgba(167, 243, 208, 0.09);
+  --mote-color: rgba(167, 243, 208, 0.55);
+  --vignette-color: rgba(2, 10, 6, 0.62);
 
   --mint-glow: #6ee7b7;
   --mint-bright: #a7f3d0;
@@ -15,6 +25,22 @@
   --cyan-ion: #5eead4;
   --spore-rose: #fb7185;
   --spore-crimson: #e11d48;
+
+  --btn-primary-start: #10b981;
+  --btn-primary-mid: #059669;
+  --btn-primary-end: #047857;
+  --btn-primary-hover-start: #34d399;
+  --btn-primary-hover-end: #10b981;
+  --btn-primary-text: #022c22;
+  --btn-primary-shadow: rgba(16, 185, 129, 0.35);
+  --btn-secondary-bg: rgba(16, 56, 36, 0.85);
+  --btn-secondary-hover: rgba(22, 78, 50, 0.95);
+  --surface-inset: rgba(5, 20, 13, 0.65);
+  --canvas-bg: #04120b;
+
+  --title-grad-a: #ecfdf5;
+  --title-grad-b: #6ee7b7;
+  --title-grad-c: #fbbf24;
 
   --text-main: #ecfdf5;
   --text-muted: #99cbb3;
