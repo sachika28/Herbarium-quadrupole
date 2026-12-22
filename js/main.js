@@ -196,6 +196,79 @@
     }
   }
 
+  function renderThemeGrid() {
+    if (!el.themeGrid || typeof window.listHerbariumThemes !== 'function') return;
+    const themes = window.listHerbariumThemes();
+    el.themeGrid.innerHTML = '';
+
+    for (const theme of themes) {
+      const active = theme.id === progress.theme;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `theme-card${active ? ' active' : ''}`;
+      card.setAttribute('role', 'listitem');
+      card.dataset.themeId = theme.id;
+
+      const swatchesHtml = theme.swatches
+        .map((hex) => `<span class="theme-swatch" style="background:${hex}"></span>`)
+        .join('');
+
+      card.innerHTML = `
+        <div class="theme-card-top">
+          <span class="theme-card-title"><span>${theme.icon}</span><span>${theme.name}</span></span>
+          <span class="theme-active-badge">Active</span>
+        </div>
+        <p class="theme-card-tagline">${theme.tagline}</p>
+        <div class="theme-swatches">${swatchesHtml}</div>
+      `;
+
+      card.addEventListener('click', () => {
+        setTheme(theme.id, true);
+      });
+      el.themeGrid.appendChild(card);
+    }
+  }
+
+  function setTheme(themeId, announce = false) {
+    if (typeof window.applyHerbariumTheme !== 'function') return;
+    const theme = window.applyHerbariumTheme(themeId);
+    progress.theme = theme.id;
+    saveProgress(progress);
+
+    game.setTheme(theme);
+    spawnAmbientParticles(theme);
+    if (el.menuThemeIcon) el.menuThemeIcon.textContent = theme.icon;
+    if (el.levelsThemeIcon) el.levelsThemeIcon.textContent = theme.icon;
+    if (el.hudThemeIcon) el.hudThemeIcon.textContent = theme.icon;
+    renderThemeGrid();
+
+    if (announce && activeScreen === 'game') {
+      showToast(`${theme.icon} Theme: ${theme.name}`);
+    }
+  }
+
+  function cycleTheme() {
+    if (typeof window.nextHerbariumThemeId !== 'function') return;
+    const nextId = window.nextHerbariumThemeId(progress.theme);
+    setTheme(nextId, true);
+  }
+
+  function openThemeModal() {
+    renderThemeGrid();
+    applyAmbientSetting();
+    if (activeScreen === 'game' && game.state && !game.state.finished && !game.paused) {
+      game.setPaused(true);
+    }
+    modals.theme.classList.remove('hidden');
+  }
+
+  function closeThemeModal() {
+    modals.theme.classList.add('hidden');
+    if (activeScreen === 'game' && modals.pause.classList.contains('hidden') && !isBlockingModalOpen()) {
+      game.setPaused(false);
+    }
+  }
+
   function showToast(msg) {
     el.stageToast.textContent = msg;
     el.stageToast.classList.add('show');
