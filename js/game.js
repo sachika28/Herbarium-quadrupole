@@ -18,6 +18,19 @@ class HerbariumGame {
 
     this.state = null;
     this.lastTideSign = 1;
+    this.theme = (typeof window.getHerbariumTheme === 'function')
+      ? window.getHerbariumTheme('emerald')
+      : null;
+  }
+
+  setTheme(theme) {
+    if (!theme) return;
+    this.theme = theme;
+    this.renderer.setTheme(theme);
+    if (this.state && this.state.level) {
+      this.renderer.bakeLevel(this.state.level);
+      this.renderer.render(this.state, this.state.elapsed, 0);
+    }
   }
 
   loadLevel(levelIndex) {
