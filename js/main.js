@@ -680,10 +680,15 @@
   window.__herbariumApp = {
     getState: () => game.state,
     startLevel: (idx) => startLevel(idx),
-    getProgress: () => progress
+    getProgress: () => progress,
+    setTheme: (id) => setTheme(id, false),
+    cycleTheme,
+    listThemes: () => (window.listHerbariumThemes ? window.listHerbariumThemes() : [])
   };
 
   // Initialize UI on load
+  applyAmbientSetting();
+  setTheme(progress.theme, false);
   refreshMuteUI();
   refreshMenuStats();
 })();
