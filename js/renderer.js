@@ -75,6 +75,9 @@ class HerbariumRenderer {
     // Victorian glasshouse arched dome framing
     this._drawGlasshouseArches(sctx, pal);
 
+    // Layered botanical fern and vine silhouettes around conservatory edges
+    this._drawBotanicalSilhouettes(sctx, pal);
+
     // Subtle botanical leaf-vein grid lines
     sctx.strokeStyle = pal.gridLine;
     sctx.lineWidth = 1;
@@ -195,6 +198,74 @@ class HerbariumRenderer {
     ctx.beginPath();
     ctx.ellipse(cx, 190, this.width * 0.45, 36, 0, Math.PI, Math.PI * 2);
     ctx.stroke();
+
+    ctx.restore();
+  }
+
+  _drawBotanicalSilhouettes(ctx, pal) {
+    ctx.save();
+
+    const drawFernCluster = (baseX, baseY, scaleX, scaleY, color) => {
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.scale(scaleX, scaleY);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = pal.vineStroke;
+      ctx.lineWidth = 2;
+
+      // Stem
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(32, -120, 78, -230);
+      ctx.stroke();
+
+      // Frond leaflets
+      const pairs = [
+        { x: 16, y: -55, rx: 28, ry: 9, ang: -0.45 },
+        { x: 26, y: -92, rx: 32, ry: 9, ang: -0.35 },
+        { x: 38, y: -128, rx: 27, ry: 8, ang: -0.3 },
+        { x: 52, y: -162, rx: 22, ry: 7, ang: -0.25 },
+        { x: 64, y: -194, rx: 16, ry: 6, ang: -0.2 }
+      ];
+      for (const p of pairs) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.ang);
+        ctx.beginPath();
+        ctx.ellipse(-p.rx * 0.85, -4, p.rx, p.ry, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(p.rx * 0.85, 6, p.rx * 0.9, p.ry * 0.9, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+
+    // Far foliage silhouettes
+    drawFernCluster(18, this.height + 10, 1.05, 1.05, pal.foliageFar);
+    drawFernCluster(this.width - 18, this.height + 10, -1.05, 1.05, pal.foliageFar);
+    drawFernCluster(110, this.height + 24, 0.8, 0.72, pal.foliageNear);
+    drawFernCluster(this.width - 110, this.height + 24, -0.8, 0.72, pal.foliageNear);
+
+    // Subtle hanging corner vines
+    ctx.strokeStyle = pal.vineStroke;
+    ctx.lineWidth = 1.6;
+    const drawVine = (startX, dir) => {
+      ctx.beginPath();
+      ctx.moveTo(startX, -10);
+      ctx.bezierCurveTo(startX + dir * 24, 60, startX - dir * 18, 120, startX + dir * 16, 178);
+      ctx.stroke();
+
+      ctx.fillStyle = pal.foliageNear;
+      for (let i = 1; i <= 5; i++) {
+        const ly = i * 32;
+        const lx = startX + (i % 2 === 0 ? dir * 10 : -dir * 8);
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, 11, 5, dir * (i % 2 === 0 ? 0.5 : -0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    drawVine(88, 1);
+    drawVine(this.width - 88, -1);
 
     ctx.restore();
   }
