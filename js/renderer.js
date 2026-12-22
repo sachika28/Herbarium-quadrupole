@@ -545,10 +545,11 @@ class HerbariumRenderer {
   }
 
   drawBramble(ctx, b, timeSec) {
+    const pal = this._palette();
     ctx.save();
     ctx.translate(b.x, b.y);
     ctx.rotate(timeSec * 0.4);
-    ctx.shadowColor = '#f97316';
+    ctx.shadowColor = pal.brambleGlow;
     ctx.shadowBlur = 10;
 
     const spikes = 8;
@@ -562,33 +563,34 @@ class HerbariumRenderer {
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.fillStyle = '#7c2d12';
+    ctx.fillStyle = pal.brambleFill;
     ctx.fill();
-    ctx.strokeStyle = '#fb923c';
+    ctx.strokeStyle = pal.brambleStroke;
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(0, 0, b.r * 0.38, 0, Math.PI * 2);
-    ctx.fillStyle = '#fdba74';
+    ctx.fillStyle = pal.brambleCenter;
     ctx.fill();
     ctx.restore();
   }
 
   drawRelay(ctx, r, timeSec) {
+    const pal = this._palette();
     ctx.save();
     ctx.translate(r.x, r.y);
     const active = r.activated;
     const ringR = r.r + (active ? 3 : Math.sin(timeSec * 4) * 1.5);
 
-    ctx.shadowColor = active ? '#4ade80' : '#fbbf24';
+    ctx.shadowColor = active ? pal.relayActive : pal.relayIdle;
     ctx.shadowBlur = active ? 20 : 12;
 
     ctx.beginPath();
     ctx.arc(0, 0, ringR, 0, Math.PI * 2);
-    ctx.fillStyle = active ? 'rgba(34, 197, 94, 0.28)' : 'rgba(251, 191, 36, 0.16)';
+    ctx.fillStyle = active ? 'rgba(34, 197, 94, 0.24)' : 'rgba(251, 191, 36, 0.16)';
     ctx.fill();
-    ctx.strokeStyle = active ? '#4ade80' : '#fbbf24';
+    ctx.strokeStyle = active ? pal.relayActive : pal.relayIdle;
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
@@ -601,17 +603,18 @@ class HerbariumRenderer {
   }
 
   drawCollectible(ctx, c, timeSec) {
+    const pal = this._palette();
     ctx.save();
     const bob = Math.sin(timeSec * 3.5 + c.x * 0.02) * 3;
     ctx.translate(c.x, c.y + bob);
 
-    ctx.shadowColor = '#fbbf24';
+    ctx.shadowColor = pal.collectGlow;
     ctx.shadowBlur = 18;
 
     // Outer halo
     ctx.beginPath();
     ctx.arc(0, 0, c.r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
     ctx.fill();
 
     // Inner glowing pollen gem
@@ -622,20 +625,21 @@ class HerbariumRenderer {
     ctx.lineTo(0, c.r * 0.68);
     ctx.lineTo(-c.r * 0.56, 0);
     ctx.closePath();
-    ctx.fillStyle = '#fde68a';
+    ctx.fillStyle = pal.collectFill;
     ctx.fill();
-    ctx.strokeStyle = '#f59e0b';
+    ctx.strokeStyle = pal.collectStroke;
     ctx.lineWidth = 1.6;
     ctx.stroke();
     ctx.restore();
   }
 
   drawDestination(ctx, goal, unlocked, remaining, timeSec) {
+    const pal = this._palette();
     ctx.save();
     ctx.translate(goal.x, goal.y);
 
     if (unlocked) {
-      ctx.shadowColor = '#4ade80';
+      ctx.shadowColor = pal.goalGlow;
       ctx.shadowBlur = 28;
 
       // Rotating blooming petals
@@ -644,15 +648,15 @@ class HerbariumRenderer {
         ctx.rotate((i * Math.PI) / 4 + timeSec * 0.9);
         ctx.beginPath();
         ctx.ellipse(0, -goal.r * 0.62, 7, 13, 0, 0, Math.PI * 2);
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(74, 222, 128, 0.68)' : 'rgba(94, 234, 212, 0.68)';
+        ctx.fillStyle = i % 2 === 0 ? pal.goalPetalA : pal.goalPetalB;
         ctx.fill();
         ctx.restore();
       }
 
       const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, goal.r * 0.72);
       grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.5, '#6ee7b7');
-      grad.addColorStop(1, 'rgba(16, 185, 129, 0.15)');
+      grad.addColorStop(0.5, pal.goalCoreMid);
+      grad.addColorStop(1, pal.goalCoreEdge);
       ctx.beginPath();
       ctx.arc(0, 0, goal.r * 0.72, 0, Math.PI * 2);
       ctx.fillStyle = grad;
@@ -663,10 +667,10 @@ class HerbariumRenderer {
       ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.arc(0, 0, goal.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(15, 46, 32, 0.85)';
+      ctx.fillStyle = pal.goalLockedFill;
       ctx.fill();
       ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = pal.goalLockedStroke;
       ctx.lineWidth = 2.5;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -674,7 +678,7 @@ class HerbariumRenderer {
       ctx.font = '800 12px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = pal.goalLockedText;
       ctx.fillText(`🔒 ${remaining}`, 0, 1);
     }
 
