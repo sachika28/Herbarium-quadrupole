@@ -7,6 +7,8 @@
   const DEFAULT_SAVE = {
     unlockedLevel: 1, // 1..10
     muted: false,
+    theme: 'emerald',
+    ambientEffects: true,
     scores: {}, // levelId -> bestScore
     stars: {}   // levelId -> bestStars (1..3)
   };
@@ -19,6 +21,10 @@
       return {
         unlockedLevel: Math.max(1, Math.min(LEVELS.length, Number(parsed.unlockedLevel) || 1)),
         muted: Boolean(parsed.muted),
+        theme: typeof parsed.theme === 'string' && window.HERBARIUM_THEMES && window.HERBARIUM_THEMES[parsed.theme]
+          ? parsed.theme
+          : 'emerald',
+        ambientEffects: parsed.ambientEffects !== false,
         scores: parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : {},
         stars: parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : {}
       };
